@@ -45,14 +45,12 @@
 })();
 
 /**
- * Search Functionality - Handles search interactions and mock results display
+ * Search Functionality - Handles search interactions and results display from DATA_MASALAH
+ * Data is loaded asynchronously from data.js (which fetches from Supabase)
  */
 (function() {
     /** @type {HTMLInputElement | null} */
     const searchInput = document.getElementById('searchInput');
-
-    /** @type {HTMLButtonElement | null} */
-    const searchBtn = searchInput?.parentElement?.querySelector('button');
 
     /** @type {HTMLElement | null} */
     let resultContainer = null;
@@ -101,11 +99,12 @@
     }
 
     /**
-     * Performs the search with mock results based on query category
-     * Displays loading state, fetches results, and scrolls to results area
+     * Performs the search using real data from DATA_MASALAH (from data.js)
+     * Waits for async data load before searching
+     * @param {string} query - The search query to filter problems
      */
-    function performSearch() {
-        const query = searchInput?.value?.trim() || '';
+    async function performSearch() {
+        const query = searchInput?.value?.trim()?.toLowerCase() || '';
 
         if (!query) return;
 
@@ -115,35 +114,26 @@
         const noResultsMsg = document.getElementById('noResults');
         const backToTop = document.getElementById('backToSearch');
 
-        /** @type {Object<string, string[]>} Mock results organized by category */
-        const mockResults = {
-            'laptop': [
-                'Laptop tidak mau nyala - cek daya dan tombol power',
-                'Laptop mati total - panduan troubleshooting motherboard',
-                'Laptop overheat - cara membersihkan thermal paste',
-                'Laptop layar biru (BSOD) - solusi reset BIOS'
-            ],
-            'smartphone': [
-                'Smartphone baterai cepat habis - tips hemat daya',
-                'HP tidak bisa charge - cek port charging dan kabel',
-                'Smartphone lemot - cara membersihkan RAM dan cache',
-                'Layar smartphone mati - panduan ganti LCD'
-            ],
-            'wifi': [
-                'WiFi lemot tidak stabil - optimalisasi router',
-                'Tidak connect ke WiFi - solusi reset wireless driver',
-                'Router error 504/618 - cara reset dan pair ulang',
-                'Jaringan ngebul - konfigurasi channel WiFi terbaik'
-            ],
-            default: [
-                `Solusi umum untuk: "${query}"`,
-                'Cek koneksi internet stabil atau tidak',
-                'Update driver perangkat secara manual',
-                'Reset pengaturan ke awal (factory restore)'
-            ]
-        };
+        // Wait for data to be loaded from Supabase via window.muatDataMasalah()
+        if (typeof window.muatDataMasalah === 'function') {
+            await window.muatDataMasalah();
+        } else {
+            console.warn('Data not yet loaded. Ensure data.js is loaded before script.js.');
+        }
 
-        const results = mockResults[query.toLowerCase()] || mockResults.default;
+        /** @type {Array<{ id: number, judul: string, kategori: string, gejala: string, langkahSolusi: string[] }>} */
+        let filteredResults = [];
+
+        if (!query) {
+            // Show all data if no query
+            filteredResults = window.DATA_MASALAH || [];
+        } else {
+            // Filter problems by title/symptoms matching the query
+            filteredResults = (window.DATA_MASALAH || []).filter(item =>
+                item.judul.toLowerCase().includes(query) ||
+                item.gejala.toLowerCase().includes(query)
+            );
+        }
 
         // Update UI state
         placeholder?.classList.add('hidden');
@@ -157,13 +147,18 @@
         const resultItems = resultsContainer?.querySelectorAll('.result-item') || [];
         resultItems.forEach(item => item.remove());
 
-        // Create and append new result items (max 4)
-        results.slice(0, 4).forEach(result => {
+        if (filteredResults.length === 0) {
+            noResultsMsg?.classList.remove('hidden');
+            return;
+        }
+
+        // Create and append new result items
+        filteredResults.slice(0, 12).forEach(problem => {
             if (resultsContainer) {
                 const item = document.createElement('a');
                 item.href = '#';
-                item.className = 'inline-block w-full text-left px-4 py-3 bg-white border border-gray-200 rounded-xl hover:border-[#1A73E8] hover:shadow-sm transition-all result-item text-gray-700 text-sm';
-                item.textContent = result;
+                item.className = 'inline-block w-full text-left px-4 py-3 bg-white border border-gray-200 rounded-xl hover:border-[#1A73E8] hover:shadow-sm transition-all result-item text-gray-700 text-sm mb-2';
+                item.textContent = `${problem.judul} - ${problem.gejala.slice(0, 60)}...`;
                 resultsContainer.appendChild(item);
             }
         });
@@ -191,7 +186,7 @@
         searchInput.addEventListener('keypress', keypressListener);
     }
 
-    // Event listener for click on search button
+    // Event listener for click on search button - removed mock data dependency
     /** @type {EventListenerOrNull} */
     const clickListener = searchBtn ? (e) => {
         e.preventDefault();
