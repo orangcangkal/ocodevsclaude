@@ -1,54 +1,53 @@
 // @ts-check
 
-/**
- * Smooth Fade-Up Animation on Scroll using IntersectionObserver
- */
-(function() {
-    /** @type {{ root: null | Element, rootMargin: string, threshold: number }} */
-    const observerOptions = {
-        root: null,
-        rootMargin: '0px',
-        threshold: 0.1
-    };
+document.addEventListener('DOMContentLoaded', async () => {
+    /**
+     * Smooth Fade-Up Animation on Scroll using IntersectionObserver
+     */
+    (function() {
+        /** @type {{ root: null | Element, rootMargin: string, threshold: number }} */
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        /**
+         * Creates and returns an IntersectionObserver instance
+         * @returns {IntersectionObserver} Observer instance that adds fade-up class when element intersects
+         */
+        function createObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('fade-up');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+            return observer;
+        }
+
+        /** @type {IntersectionObserver} */
+        const observer = createObserver();
+
+        /** @type {NodeListOf<Element>} */
+        const fadeElements = document.querySelectorAll(
+            '.category-card:not(.has-animation), h1, h2'
+        );
+
+        /**
+         * Observes all fade elements with staggered animation delays
+         */
+        fadeElements.forEach((el, index) => {
+            el.style.animationDelay = `${index * 0.1}s`;
+            observer.observe(el);
+        });
+    })();
 
     /**
-     * Creates and returns an IntersectionObserver instance
-     * @returns {IntersectionObserver} Observer instance that adds fade-up class when element intersects
+     * Search Functionality - Handles search interactions and results display from semuaMasalah
      */
-    function createObserver() {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('fade-up');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, observerOptions);
-        return observer;
-    }
-
-    /** @type {IntersectionObserver} */
-    const observer = createObserver();
-
-    /** @type {NodeListOf<Element>} */
-    const fadeElements = document.querySelectorAll(
-        '.category-card:not(.has-animation), h1, h2'
-    );
-
-    /**
-     * Observes all fade elements with staggered animation delays
-     */
-    fadeElements.forEach((el, index) => {
-        el.style.animationDelay = `${index * 0.1}s`;
-        observer.observe(el);
-    });
-})();
-
-/**
- * Search Functionality - Handles search interactions and results display from DATA_MASALAH
- * Data is loaded asynchronously from data.js (which fetches from Supabase)
- */
-(function() {
     /** @type {HTMLInputElement | null} */
     const searchInput = document.getElementById('searchInput');
 
